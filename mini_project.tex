@@ -1,0 +1,197 @@
+\documentclass[11pt]{article}
+\usepackage{fullpage}
+\usepackage{times}
+\usepackage{graphicx,amssymb,amsmath}
+\DeclareMathOperator*{\argmax}{arg\!\,max}
+\newcommand{\vspc}{\begin{array}{c} \\ \\ \end{array}\!\!\!\!}
+
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{times}
+\usepackage{url}
+
+\parindent 0pt
+\parskip 1.5ex
+
+\begin{document}
+
+%%%%%%%%%%%%%%%%%%%%%
+\hrule
+\vspace{1ex}
+{\bf\large CSE 150A/250A Mini-Project} 
+
+\vspace{1ex}
+% {\bf Out:} {\it Mon Nov 3} \\
+{\bf Due:} {\it Mon Nov 17} (by 11:59 PM, Pacific Time, via gradescope) \\
+{\bf Grace period:} 24 hours \\
+
+% \setcounter{subsection}{7}
+\hrule
+\section{Basics}
+You should submit your homework assignments via Gradescope:
+
+\hspace{5ex}\url{https://www.gradescope.com/courses/1132306}
+
+You have two deliverables for this homework.
+For the written questions, type your solutions and submit a PDF file to Gradescope.
+For \ref{implementation}, fill in the starter Python code and data files provided on the course website and submit the Python file to Gradescope to be autograded.
+
+Late assignments will be accepted without penalty during the 24-hour grace period after the due date; however, such assignments may not be graded in a timely fashion.
+No assignments will be accepted beyond the grace period.
+Here is a primer on submitting PDF homework via Gradescope:
+
+\hspace{5ex}\url{https://tinyurl.com/gradescope-guide}
+  
+If you have not done this before, please allow some extra time to familiarize yourself with this process.
+
+\vspace{5ex}
+\hrule
+\newpage
+\hrule
+\vspace{-1ex}
+\section{EM algorithm for binary matrix completion (50 pts)}
+
+In this problem you will use the EM algorithm to build a simple movie recommendation system based on the Movie Recommendation Survey data filled in by 481 students. 
+Download the files {\it movies.txt}, {\it pids.txt}, and {\it ratings.txt}.  
+The last of these files contains a matrix of zeros, ones, and missing elements denoted by question marks.  The $\langle i,j\rangle^{\rm th}$ element in this matrix contains the $i^{\rm th}$ student's rating of the $j^{\rm th}$ movie, according to the following key:
+\begin{center}
+\begin{tabular}{cl}
+1 & Seen, Recommended \\
+0 & Seen, Not Recommended \\
+? & Not Seen
+\end{tabular}
+\end{center}
+
+\hrule
+\vspace{-1ex}
+\subsection{Written (17 pts)}
+Obtain the expressions for the Likelihood, E-Step and M-Step and upload your solutions to Gradescope.
+
+\subsubsection{Likelihood (6 pts)}
+
+You will learn a naive Bayes model of these movie ratings, represented by the belief network shown below, with hidden variable $Z\in\{1,2,\ldots,k\}$ and partially observed binary variables $R_1,R_2,\ldots,R_{M=60}$ (corresponding to $M=60$ movie ratings). \\
+
+\centerline{{\includegraphics[width=2in]{EMMovieRecommendation.png}}}
+
+\vspace{2ex}
+This model assumes that there are $k$ different types of movie-goers, and that the $i^{\rm th}$ type of movie-goer---who represents a fraction $P(Z\!=\! i)$ of the overall population---likes the $j^{\rm th}$ movie with conditional probability~\mbox{$P(R_j\!=\!1|Z\!=\!i)$}.
+Let $\Omega_t$ denote the set of movies seen (and hence rated) by the $t^{\rm th}$ student.  Show that the likelihood of the $t^{\rm th}$ student's ratings is given by
+$$P\left(\left\{R_j\!=\!r_j^{(t)}\right\}_{j\in\Omega_t}\right)\ =\ \sum_{i=1}^k P(Z\!=\! i)\,\prod_{j\in\Omega_t} P\left(\left.R_j\!=\! r^{(t)}_j\right|Z\!=\!i\right).$$
+
+\subsubsection{E-step (5 pts)}
+\label{estep}
+
+The E-step of this model is to compute, for each student, the posterior probability that they correspond to a particular type of movie-goer.  Show that
+$$P\left(Z\!=\!i\left| \left\{R_j\!=\! r_j^{(t)}\right\}_{j\in\Omega_t}\right.\right)\ =\ \frac{P(Z\!=\! i)\,\prod_{j\in\Omega_t} P\left(\left.R_j\!=\!r^{(t)}_j\right|Z\!=\!i\right)}{\sum_{i'=1}^k P(Z\!=\! i')\,\prod_{j\in\Omega_t} P\left(\left.R_j\!=\! r^{(t)}_j\right|Z\!=\!i'\right)}.$$
+
+
+\subsubsection{M-step (6 pts)}
+
+The M-step of the model is to re-estimate the probabilities $P(Z\!=\! i)$ and $P(R_j\!=\!1|Z\!=\!i)$ that define the CPTs of the belief network.  As shorthand, let
+$$\rho_{it}\ =\ P\left(Z\!=\!i\left| \left\{R_j\!=\! r_j^{(t)}\right\}_{j\in\Omega_t}\right.\right)$$
+denote the probabilities computed in the E-step of the algorithm.  Also, let $T$ denote the number of students.  Show that the EM updates are given by
+\begin{eqnarray*}
+P(Z\!=\! i) & \leftarrow & \frac{1}{T} \sum_{t=1}^{T} \rho_{it}, \\ \\
+P(R_j\!=\! 1|Z\!=\!i) & \leftarrow & 
+  \frac{\sum_{\{t|j\in\Omega_t\}} \rho_{it}\,I\!\left(r^{(t)}_j,1\right) + \sum_{\{t|j\not\in\Omega_t\}} \rho_{it}\, P(R_j\!=\!1|Z\!=\!i)}{\sum_{t=1}^{T} \rho_{it}}.
+\end{eqnarray*}
+\hrule
+
+\newpage
+\hrule
+\vspace{-1ex}
+\subsection{Implementation (33 pts)}
+\label{implementation}
+We will now implement the model described above. Fill in the provided starter code according to the descriptions provided below. 
+
+Submit your completed code to Gradescope for autograding.
+
+We recommend the following order:
+
+\subsubsection{Data Loading (2 pts)}
+Complete \texttt{load\_data}, a data loading utility. This takes as an input paths to data files, and returns a tuple containing the data in the required format.
+\begin{enumerate}
+    \item \texttt{ratings\_file} $\rightarrow$ \texttt{ratings} : an \texttt{(T, M)} Numpy array, where the $\langle t,m\rangle^{\rm th}$ element represents ratings by the $t$th student for the $m$th movie. 
+    \texttt{ratings[t, m]} is 1 if the responder recommends the movie, 0 if they do not recommend it, and -1 if they haven't watched the movie.
+    \item \texttt{movies\_file} $\rightarrow$ \texttt{movie\_idx\_to\_name} : a list of movies (length \texttt{M}) aligned with column order in \texttt{ratings}.
+    \item \texttt{probZ\_init\_file} $\rightarrow$ \texttt{Z\_init} : an \texttt{(k,)} Numpy array, representing the initialization for \\$P(Z=i)\; 1 \le i \le k$. However the numpy array is 0-indexed.
+    \item \texttt{probR\_init\_file} $\rightarrow$ \texttt{R\_init} : an \texttt{(M,k)} Numpy array, representing the initialization for \\$P(R_j=1|Z=i)$ for $1\le j \le M$ and $1 \le i \le k$. Again, the numpy array is 0-indexed.
+\end{enumerate}
+
+\subsubsection{Mean Popularity Rating (3 pts)}
+\label{sanity_check}
+Complete the \texttt{mean\_popularity\_rating} function which returns a dictionary with movie names as the keys and the mean ratings as their value.
+
+The mean popularity rating of each movie is given by the simple ratio
+$$\frac{\mbox{number of students who recommended the movie}}{\mbox{number of students who saw the movie}}\ ,$$
+
+Note how well these rankings do or do not corresponding to your individual preferences.
+
+\subsubsection{E-Step (6 pts)}
+Implement the \texttt{e\_step} function, which is responsible for finding $\rho_{it} = P(Z=i|datapoint_t)$. 
+
+Returns a \texttt{(k, T)} shaped numpy array with the \emph{unnormalized} $P(Z=i|datapoint_t)$ (i.e. only the numerators a.k.a joints in \ref{estep}, $=P(Z=i, datapoint_t)$).
+
+Note that you can easily recover $\rho_{it} = P(Z=i|datapoint_t)$ using only the numerators. (Why is this true? How do you recover it?).
+
+\subsubsection{M-Step (6 pts)}
+Implement the \texttt{m\_step} function, which is responsible for updating all the CPTs given the data (\texttt{ratings}) and previous CPTs. You will also be given the $\rho$ matrix (i.e. $\rho_{it} \forall i,t$). 
+
+Returns updated CPTs $P(R_j=1|Z=i)$ (a numpy array of shape \texttt{(M, k)}) and $P(Z=i)$ (a numpy array of shape \texttt{(k,)}).
+
+\subsubsection{Evaluate (4 pts)}
+Complete the \texttt{evaluate} function.
+
+It computes and returns the \emph{(normalized) log likelihood of the entire dataset} (scalar), given likelihood for each datapoint (numpy array of shape \texttt{(T,)}).
+
+\subsubsection{EM (6 pts)}
+Complete the \texttt{em} function, which will use your implementations for \texttt{e\_step}, \texttt{m\_step} and \texttt{evaluate}. Remember to calculate $\rho$ from the joints output by the E-Step. $\rho$ is needed by the M-Step.
+
+Initialize the probabilities $P(Z\!=\!i)$ and $P(R_j\!=\!1|Z\!=\!i)$ for a model with $k\!=\!4$ types
+\footnote{There is nothing special about these initial values or the choice of $k\!=\!4$; feel free to experiment with other choices.} of movie-goers (initial CPTs).  
+Run 256 iterations of the EM algorithm, computing the (normalized) log-likelihood 
+$${\cal L}\ =\ \frac{1}{T}\sum_{t=1}^T \log P\left(\left\{R_j\!=\!r_j^{(t)}\right\}_{j\in\Omega_t}\right)$$
+at each iteration.  Does your log-likelihood increase (i.e., become less negative) at each iteration?
+
+You may use the already provided entries below to check your work. Note, there will be some small variance across correct implementations. We have reported four significant figures -- a precision we have determined to be mostly reproducible. 
+
+Return the final CPTs after all iterations ($P(R_j=1|Z=i)$ and $P(Z=i)$) and the log likelihoods \textbf{for each} iteration (a list $[ll_0, ll_1, ..., ll_{256}]$ where $ll_i$ is the log-likelihood after the $i$th update).
+\begin{center}
+\begin{tabular}{|c|c|} \hline
+iteration & log-likelihood ${\cal L}$ \\ \hline
+0 (before any update) &  -12.9290 \\ \hline
+1 &  -9.0973 \\ \hline
+2 &  \\ \hline
+4 & \\ \hline
+8 & \\ \hline
+16 & -6.4919 \\ \hline
+32 & \\  \hline
+64 & \\  \hline
+128 & \\  \hline
+256 & \\  \hline
+\end{tabular}
+\end{center}
+
+\subsubsection{Inference (6 pts)}
+Complete the \texttt{inference} function which inputs one row of partial ratings (e.g. 1 row in \texttt{ratings}), and uses the updated model to infer the expected ratings for all unwatched movies.
+To do this, use the posterior probability:
+$$P\left(R_\ell\!=\!1\left| \left\{R_j\!=\! r_j^{(t)}\right\}_{j\in\Omega_t}\right.\right)\ =\ \sum_{i=1}^k P\left(Z\!=\!i\left| \left\{R_j\!=\! r_j^{(t)}\right\}_{j\in\Omega_t}\right.\right) P(R_\ell\!=\!1|Z\!=\!i)\quad\mbox{for $\ell\not\in\Omega_t$.}$$
+
+This function returns a dictionary where the keys are the movies not yet seen (have a rating = -1 in the input), with the corresponding expected rating using the model.
+
+
+(Ungraded) You can now use the \texttt{inference} function to determine the expected ratings for movies you have not yet watched.
+Find your student PID in {\it pids.txt} to determine the row of the ratings matrix that stores your personal data.
+% Print out the list of these (unseen) movie sorted by their expected ratings.  
+
+Does this list seem to reflect your personal tastes better than the list in part \ref{sanity_check}?  Hopefully it does (although our data set is obviously {\it far} smaller and more incomplete than the data sets at companies like Netflix or Amazon).
+
+{\it Note:} if you didn't complete the survey in time, then you will need to hard-code your ratings in order to answer this question. \\
+
+\hrule
+\vspace{2ex}
+
+%%%%%%%%%%%%%%%%%
+
+\end{document}
+
